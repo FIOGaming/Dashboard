@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dashboard — Horloge, Météo, Citation, To-Do</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --glass: rgba(255,255,255,0.08);
+    --glass-strong: rgba(255,255,255,0.12);
+    --accent: #ffd54a;
+    --muted: rgba(255,255,255,0.85);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Poppins",system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    background: linear-gradient(135deg,#0f172a 0%, #1e293b 50%, #4c51bf 100%);
+    color: white;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:28px;
+    padding:28px;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  header{display:flex;flex-direction:column;align-items:center;gap:6px}
+  h1{font-weight:700;letter-spacing:0.6px}
+  .subtitle{opacity:0.85;font-weight:300}
+
+  /* Grid container */
+  .grid{
+    width:100%;
+    max-width:1200px;
+    display:grid;
+    grid-template-columns: repeat(auto-fit,minmax(300px,1fr));
+    gap:20px;
+  }
+
+  /* Card base */
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border-radius:16px;
+    padding:18px;
+    backdrop-filter: blur(10px) saturate(120%);
+    box-shadow: 0 8px 30px rgba(2,6,23,0.5);
+    transition: transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .28s;
+    position:relative;
+    overflow:hidden;
+  }
+  .card:hover{ transform: translateY(-8px) scale(1.01); box-shadow: 0 18px 50px rgba(2,6,23,0.6); }
+
+  .card h2{margin:0 0 10px 0;font-size:1.15rem;font-weight:600}
+  small.muted{color:var(--muted);font-weight:300}
+
+  /* Clock */
+  .clock{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    font-size:2.2rem;
+    font-weight:500;
+  }
+  .clock .block{
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    padding:10px 14px;border-radius:10px;min-width:56px;text-align:center;
+    box-shadow: inset 0 -6px 18px rgba(255,255,255,0.02);
+    transform-origin:center;
+    transition: transform .22s cubic-bezier(.2,.9,.2,1);
+  }
+  /* second tick animation applied by JS: small vertical pop */
+  .pop { transform: translateY(-6px) scale(1.02); color:var(--accent); }
+
+  /* Weather card layout */
+  .weather-top{display:flex;align-items:center;gap:12px;justify-content:space-between}
+  .weather-left{display:flex;gap:14px;align-items:center}
+  .weather-icon{
+    width:74px;height:74px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+  }
+  .weather-meta{display:flex;flex-direction:column;gap:4px}
+  .temp{font-size:1.7rem;font-weight:700}
+  .desc{opacity:0.9}
+
+  /* animated thermometer bar */
+  .thermo-wrap{margin-top:12px;background:rgba(255,255,255,0.04);height:12px;border-radius:999px;overflow:hidden}
+  .thermo-fill{height:100%;width:0%;border-radius:999px;transition:width 1.1s cubic-bezier(.2,.9,.2,1);}
+  .wind{font-size:0.9rem;margin-top:8px;opacity:0.95}
+
+  /* Quote */
+  .quote p{font-style:italic;margin-top:6px}
+  .quote .fallback{opacity:0.85;font-size:.95rem;margin-top:8px}
+
+  /* Links */
+  .links a{display:inline-block;margin:6px 8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.03);text-decoration:none;color:inherit;font-weight:500;transition:transform .18s}
+  .links a:hover{transform:translateY(-6px); background: rgba(255,255,255,0.05)}
+
+  /* To-do */
+  .todo-input{display:flex;gap:8px;margin-top:8px}
+  .todo-input input{flex:1;padding:10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.03);color:inherit}
+  .todo-list{margin-top:12px;list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
+  .todo-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.025)}
+  .todo-item button{background:transparent;border:none;color:#ffb4b4;font-weight:700;cursor:pointer}
+
+  /* smaller footer */
+  footer{opacity:0.75;font-size:0.9rem; margin-top:6px}
+
+  /* responsive tweaks */
+  @media (max-width:420px){
+    .clock{font-size:1.6rem}
+    .weather-icon{width:58px;height:58px;font-size:28px}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Mon Tableau de Bord</h1>
+    <div class="subtitle">Rapide • Personnel • Animé</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- Horloge -->
+    <section class="card" aria-labelledby="clock-title">
+      <h2 id="clock-title">Horloge</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div class="clock" aria-live="polite" id="clock">
+          <!-- JS remplira ces blocs -->
+          <div class="block" id="hBlock">--</div>
+          <div style="font-size:1.4rem;opacity:.9">:</div>
+          <div class="block" id="mBlock">--</div>
+          <div style="font-size:1.4rem;opacity:.9">:</div>
+          <div class="block" id="sBlock">--</div>
+        </div>
+
+        <div style="text-align:right;"><br>
+          <small class="muted" id="dateText">—</small><br>
+          <small class="muted">Fuseau: <span id="tzLabel">local</span></small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Météo -->
+    <section class="card" aria-labelledby="weather-title">
+      <h2 id="weather-title">Météo locale</h2>
+
+      <div class="weather-top">
+        <div class="weather-left">
+          <div class="weather-icon" id="weatherIcon">☀️</div>
+          <div class="weather-meta">
+            <div class="temp" id="tempText">-- °C</div>
+            <div class="desc" id="weatherDesc">Chargement…</div>
+            <div style="font-size:.9rem;opacity:.85" id="coords">—</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+          <button id="refreshWeather" style="padding:8px 12px;border-radius:10px;border:none;background:var(--accent);color:#000;cursor:pointer">Actualiser</button>
+          <small class="muted" id="lastUpdated">—</small>
+        </div>
+      </div>
+
+      <div class="thermo-wrap" aria-hidden="true" title="Température relative">
+        <div id="thermoFill" class="thermo-fill" style="background:linear-gradient(90deg,#ffb347,#ffcc33)"></div>
+      </div>
+      <div class="wind" id="windText">—</div>
+      <small class="muted" style="display:block;margin-top:10px;font-size:.85rem">Les données proviennent de l'API Open-Meteo (gratuit) — localisation demandée au navigateur.</small>
+    </section>
+
+    <!-- Citation -->
+    <section class="card quote" aria-labelledby="quote-title">
+      <h2 id="quote-title">Citation du jour</h2>
+      <p id="quoteText">Chargement…</p>
+      <div class="fallback" id="quoteFallback" style="display:none"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+        <button id="newQuote" style="padding:8px 12px;border-radius:10px;border:none;background:transparent;color:var(--accent);cursor:pointer">Nouvelle citation</button>
+      </div>
+    </section>
+
+    <!-- Liens -->
+    <section class="card links" aria-labelledby="links-title">
+      <h2 id="links-title">Mes sites</h2>
+      <div>
+        <a href="https://fiogaming.github.io/Grapher/" target="_blank" rel="noopener">Grapher</a>
+        <a href="https://fiogaming.github.io/Into-the-Backrooms/" target="_blank" rel="noopener">Into the Backrooms</a>
+        <a href="https://fiogaming.github.io/LaCave/" target="_blank" rel="noopener">La Cave</a>
+        <a href="https://fiogaming.github.io/OrgaNet/" target="_blank" rel="noopener">OrgaNet</a>
+		<a href="https://fiogaming.github.io/Post-It/" target="_blank" rel="noopener">Post It</a>
+      </div>
+    </section>
+	
+	    <!-- Liens -->
+    <section class="card links" aria-labelledby="links-title">
+      <h2 id="links-title">Mes sites</h2>
+      <div>
+        <a href="https://mail.google.com" target="_blank" rel="noopener">Gmail</a>
+        <a href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>
+		<a href="https://www.netflix.com/browse" target="_blank" rel="noopener">Netflix</a>
+		<a href="https://www.snapchat.com/web" target="_blank" rel="noopener">Snapchat</a>
+		<a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
+		<a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </section>
+
+    <!-- To-do -->
+    <section class="card todo" aria-labelledby="todo-title">
+      <h2 id="todo-title">Liste de tâches</h2>
+
+      <div class="todo-input">
+        <input id="todoInput" type="text" placeholder="Ajouter une tâche..." aria-label="Nouvelle tâche"/>
+        <button id="addTodoBtn" style="background:var(--accent);color:#000;border-radius:10px;padding:10px 12px;border:none;cursor:pointer">Ajouter</button>
+      </div>
+
+      <ul id="todoList" class="todo-list" aria-live="polite"></ul>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="clearDone" style="background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer">Tout supprimer</button>
+        <small class="muted" style="align-self:center">Synchronisé localement (localStorage)</small>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>© 2025 — Dashboard personnalisé • En local</footer>
+
+<script>
+/* ======================
+   UTIL: timeout fetch
+   ====================== */
+function fetchWithTimeout(url, opts = {}, timeout = 8000) {
+  return Promise.race([
+    fetch(url, opts),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeout))
+  ]);
+}
+
+/* ======================
+   HORLOGE (robuste, sans recréer DOM)
+   - on met à jour textContent des blocs
+   - on applique la classe .pop uniquement au span des secondes (toggle rapide)
+   ====================== */
+(function initClock(){
+  const hBlock = document.getElementById('hBlock');
+  const mBlock = document.getElementById('mBlock');
+  const sBlock = document.getElementById('sBlock');
+  const dateText = document.getElementById('dateText');
+  const tzLabel = document.getElementById('tzLabel');
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function tick(){
+    const now = new Date();
+    hBlock.textContent = pad(now.getHours());
+    mBlock.textContent = pad(now.getMinutes());
+    sBlock.textContent = pad(now.getSeconds());
+
+    const localeDate = now.toLocaleDateString(undefined, { weekday:'short', day:'2-digit', month:'short', year:'numeric' });
+    dateText.textContent = localeDate;
+    tzLabel.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
+
+    // animation: add class, then remove shortly after
+    sBlock.classList.add('pop');
+    setTimeout(()=> sBlock.classList.remove('pop'), 260);
+  }
+
+  tick();
+  // align to next full second to avoid drift
+  const msToNextSecond = 1000 - (Date.now() % 1000);
+  setTimeout(() => {
+    tick();
+    setInterval(tick, 1000);
+  }, msToNextSecond);
+})();
+
+/* ======================
+   CITATION DU JOUR
+   - essai de fetch à https://api.quotable.io/random
+   - fallback: tableau local
+   - bouton pour nouvelle citation
+   ====================== */
+(function initQuotes(){
+  const quoteText = document.getElementById('quoteText');
+  const quoteFallback = document.getElementById('quoteFallback');
+  const btn = document.getElementById('newQuote');
+
+  const fallbackQuotes = [
+    {q:"La vie est un défi, relève-le.", a:"Mère Teresa"},
+    {q:"Ce n’est pas la montagne que nous conquérons, mais nous-mêmes.", a:"Sir Edmund Hillary"},
+    {q:"Le succès n'est pas final, l'échec n'est pas fatal : c'est le courage de continuer qui compte.", a:"Winston Churchill"},
+    {q:"Fais de ta vie un rêve, et d'un rêve, une réalité.", a:"Antoine de Saint-Exupéry"}
+	{q:"Le courage n'est pas l'absence de peur, mais la capacité de vaincre ce qui fait peur.", a:"Nelson Mandela"}
+	{q:"La vraie richesse d'un homme en ce monde se mesure au bien qu'il a fait autour de lui.", a:"Mahomet"}
+	{q:"La beauté est dans les yeux de celui qui regarde.", a:"Oscar Wilde"}
+	{q:"Qui veut la paix prépare la guerre.", a:"Jules Cesar"}
+	{q:"Fais de ta vie un rêve, et d'un rêve, une réalité.", a:"Antoine de Saint-Exupery"}
+	{q:"Le premier savoir est le savoir de mon ignorance : c'est le début de l'intelligence.", a:"Socrate"}
+	{q:"Quand on veut on peut, quand on peut on doit.", a:"Napoléon Bonaparte"}
+	{q:"Il n'y a point de pires sourds que ceux qui ne veulent pas entendre.", a:"Molière"}
+	{q:"Celui qui ne connaît pas l'histoire est condamné à la revivre.", a:"Karl Marx"}
+	{q:"À vaincre sans péril, on triomphe sans gloire.", a:"Pierre Corneille"}
+	{q:"La vie est un mystère qu'il faut vivre, et non un problème à résoudre.", a:"Gandhi"}
+	{q:"Un gagnant est un rêveur qui n'abandonne jamais.", a:"Nelson Mandela"}
+	{q:"Vis simplement pour que d'autres puissent simplement vivre.", a:"Gandhi"}
+	{q:"J'parle pas aux cons, ça les instruit.", a:"Michel Audiard"}
+	{q:"L'imagination est plus importante que le savoir.", a:"Albert Einstein"}
+	{q:"Un problème sans solution est un problème mal posé.", a:"Albert Einstein"}
+	{q:"C'est de l'enfer des pauvres qu'est fait le paradis des riches.", a:"Victor Hugo"}
+  ];
+
+  async function fetchQuote(){
+    quoteFallback.style.display = 'none';
+    quoteText.textContent = 'Chargement…';
+    try {
+      const res = await fetchWithTimeout('https://api.quotable.io/random', {}, 6000);
+      if(!res.ok) throw new Error('status '+res.status);
+      const data = await res.json();
+      quoteText.textContent = `“${data.content}” — ${data.author || 'Anonyme'}`;
+    } catch(err){
+      // fallback: tirer une citation locale au hasard
+      const pick = fallbackQuotes[Math.floor(Math.random()*fallbackQuotes.length)];
+      quoteText.textContent = `“${pick.q}” — ${pick.a}`;
+      quoteFallback.style.display = 'block';
+      quoteFallback.textContent = '⚠️ Citation fournie en local (API indisponible).';
+      console.warn('Quote fetch failed:', err);
+    }
+  }
+
+  btn.addEventListener('click', fetchQuote);
+  fetchQuote();
+})();
+
+/* ======================
+   MÉTÉO (Open-Meteo) améliorée
+   - Récupère coords via geolocation
+   - Récupère current_weather et daily temps si disponibles
+   - Map weathercode -> emoji et description
+   - Affichage clair + barre animée pour température relative (min/max)
+   ====================== */
+(function initWeather(){
+  const iconEl = document.getElementById('weatherIcon');
+  const tempText = document.getElementById('tempText');
+  const desc = document.getElementById('weatherDesc');
+  const coordsEl = document.getElementById('coords');
+  const lastUpdated = document.getElementById('lastUpdated');
+  const thermoFill = document.getElementById('thermoFill');
+  const windText = document.getElementById('windText');
+  const refreshBtn = document.getElementById('refreshWeather');
+
+  // mapping open-meteo weathercode to emoji + text
+  const wcMap = {
+    0: ['☀️','Ciel dégagé'],
+    1: ['🌤️','Principalement ensoleillé'],
+    2: ['⛅','Partiellement nuageux'],
+    3: ['☁️','Couvert'],
+    45: ['🌫️','Brouillard'],
+    48: ['🌫️','Brouillard léger'],
+    51: ['🌦️','Bruine légère'],
+    53: ['🌧️','Bruine modérée'],
+    55: ['🌧️','Bruine dense'],
+    56: ['🌧️','Bruine verglaçante'],
+    57: ['🌧️','Bruine verglaçante dense'],
+    61: ['🌦️','Pluie légère'],
+    63: ['🌧️','Pluie modérée'],
+    65: ['🌧️','Pluie forte'],
+    66: ['🌧️','Pluie verglaçante'],
+    67: ['🌧️','Pluie verglaçante forte'],
+    71: ['🌨️','Neige légère'],
+    73: ['🌨️','Neige modérée'],
+    75: ['❄️','Neige forte'],
+    77: ['❄️','Grains de neige'],
+    80: ['🌧️','Averses légères'],
+    81: ['🌧️','Averses'],
+    82: ['⛈️','Averses violentes'],
+    85: ['❄️','Averses de neige légères'],
+    86: ['❄️','Averses de neige fortes'],
+    95: ['⛈️','Orages'],
+    96: ['⛈️','Orages, grêle légère'],
+    99: ['⛈️','Orages, grêle forte']
+  };
+
+  async function updateWeather(force=false){
+    tempText.textContent = '— °C';
+    desc.textContent = 'Obtention de la position…';
+    coordsEl.textContent = '';
+    windText.textContent = '';
+    lastUpdated.textContent = '';
+
+    if(!navigator.geolocation){
+      desc.textContent = 'Géolocalisation non supportée par ce navigateur.';
+      return;
+    }
+
+    // obtain position (with friendly timeout)
+    const getPos = () => new Promise((res, rej) => {
+      const timer = setTimeout(()=> rej(new Error('timeout-geoloc')), 8000);
+      navigator.geolocation.getCurrentPosition(pos => { clearTimeout(timer); res(pos); }, err => { clearTimeout(timer); rej(err); }, { enableHighAccuracy:false, maximumAge:120000 });
+    });
+
+    try {
+      const pos = await getPos();
+      const lat = pos.coords.latitude.toFixed(4);
+      const lon = pos.coords.longitude.toFixed(4);
+      coordsEl.textContent = `Lat ${lat} • Lon ${lon}`;
+      // Build API URL: current_weather + daily min/max (today) + timezone local
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
+      const res = await fetchWithTimeout(url, {}, 9000);
+      if(!res.ok) throw new Error('status '+res.status);
+      const data = await res.json();
+
+      // current weather
+      const cw = data.current_weather;
+      if(!cw){
+        desc.textContent = 'Aucune donnée météo disponible.';
+        return;
+      }
+
+      const wcode = cw.weathercode;
+      const iconAndText = wcMap[wcode] || ['🌈','Temps variable'];
+      iconEl.textContent = iconAndText[0];
+      desc.textContent = iconAndText[1];
+
+      const t = Math.round(cw.temperature);
+      tempText.textContent = `${t} °C`;
+
+      const wind = cw.windspeed;
+      windText.textContent = `Vent ${wind} km/h • Direction ${Math.round(cw.winddirection)}°`;
+
+      // daily range to scale thermometer
+      let min = null, max = null;
+      if(data.daily && Array.isArray(data.daily.temperature_2m_min)){
+        min = Math.round(data.daily.temperature_2m_min[0]);
+        max = Math.round(data.daily.temperature_2m_max[0]);
+      } else {
+        // fallback: +/- 8°C range around current
+        min = t - 8; max = t + 8;
+      }
+      // compute percentage of current between min & max (clamped)
+      const pct = Math.max(0, Math.min(100, Math.round( ( (t - min) / (max - min || 1) )*100 )));
+      // animate thermo fill
+      thermoFill.style.width = pct + '%';
+
+      // color fill grad based on temperature (cold -> blue, warm -> orange/red)
+      const cold = Math.max(0, Math.min(1, (18 - t)/30)); // heuristic
+      const hot = 1 - cold;
+      const colorA = `rgba(${Math.round(60*hot+30*cold)}, ${Math.round(130*hot+180*cold)}, ${Math.round(60*cold+200*hot)}, 1)`;
+      // we keep CSS gradient static for simplicity; but we could change background dynamically if desired.
+
+      lastUpdated.textContent = `Mis à jour: ${new Date().toLocaleTimeString()}`;
+
+    } catch(err){
+      console.warn('Weather error:', err);
+      desc.textContent = 'Impossible d’obtenir la météo (position refusée ou API).';
+      coordsEl.textContent = '';
+      tempText.textContent = '— °C';
+      windText.textContent = '';
+      thermoFill.style.width = '0%';
+      lastUpdated.textContent = '—';
+    }
+  }
+
+  // auto refresh on click
+  document.getElementById('refreshWeather').addEventListener('click', ()=> updateWeather(true));
+  // initial fetch
+  updateWeather();
+
+  // optional: refresh every 15 minutes in background
+  setInterval(()=> updateWeather(), 15 * 60 * 1000);
+})();
+
+/* ======================
+   TODO list (localStorage)
+   - simple CRUD local
+   ====================== */
+(function initTodo(){
+  const input = document.getElementById('todoInput');
+  const btn = document.getElementById('addTodoBtn');
+  const list = document.getElementById('todoList');
+  const clearBtn = document.getElementById('clearDone');
+  const STORAGE_KEY = 'dashboard_todos_v1';
+
+  function load(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    try{
+      const arr = raw ? JSON.parse(raw) : [];
+      arr.forEach(renderItem);
+    }catch(e){ console.warn('Parsing todo storage failed', e); }
+  }
+  function save(){
+    const items = Array.from(list.children).map(li => ({
+      text: li.querySelector('.label').textContent
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+  function renderItem(item){
+    const li = document.createElement('li');
+    li.className = 'todo-item';
+    li.innerHTML = `<span class="label">${escapeHtml(item.text)}</span><div><button aria-label="supprimer">✖</button></div>`;
+    li.querySelector('button').addEventListener('click', ()=>{
+      li.remove();
+      save();
+    });
+    list.prepend(li);
+  }
+  function add(){
+    const v = input.value.trim();
+    if(!v) return;
+    renderItem({text:v});
+    input.value='';
+    save();
+  }
+  // helpers
+  function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  btn.addEventListener('click', add);
+  input.addEventListener('keydown', e => { if(e.key === 'Enter') add(); });
+  clearBtn.addEventListener('click', ()=> { localStorage.removeItem(STORAGE_KEY); list.innerHTML=''; });
+
+  load();
+})();
+
+/* ======================
+   Petit amélioration UX :
+   - Si l'utilisateur ouvre la page en local file://, certains fetch peuvent échouer à cause de CORS.
+   - Les fonctions ont des fallbacks et affichent des messages lisibles.
+   ====================== */
+
+</script>
+</body>
+</html>
