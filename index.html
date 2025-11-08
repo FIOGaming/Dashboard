@@ -130,7 +130,6 @@
       <h2 id="clock-title">Horloge</h2>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div class="clock" aria-live="polite" id="clock">
-          <!-- JS remplira ces blocs -->
           <div class="block" id="hBlock">--</div>
           <div style="font-size:1.4rem;opacity:.9">:</div>
           <div class="block" id="mBlock">--</div>
@@ -182,28 +181,30 @@
       </div>
     </section>
 
-    <!-- Liens -->
-    <section class="card links" aria-labelledby="links-title">
-      <h2 id="links-title">Mes sites</h2>
+    <!-- Liens perso -->
+    <section class="card links" aria-labelledby="links-personal-title">
+      <h2 id="links-personal-title">Mes sites</h2>
       <div>
         <a href="https://fiogaming.github.io/Grapher/" target="_blank" rel="noopener">Grapher</a>
         <a href="https://fiogaming.github.io/Into-the-Backrooms/" target="_blank" rel="noopener">Into the Backrooms</a>
         <a href="https://fiogaming.github.io/LaCave/" target="_blank" rel="noopener">La Cave</a>
         <a href="https://fiogaming.github.io/OrgaNet/" target="_blank" rel="noopener">OrgaNet</a>
-		<a href="https://fiogaming.github.io/Post-It/" target="_blank" rel="noopener">Post It</a>
+        <a href="https://fiogaming.github.io/Post-It/" target="_blank" rel="noopener">Post It</a>
+		<a href="https://fiogaming.github.io/WebCraft/" targe="_blank" rel="noopener">WebCraft</a>
       </div>
     </section>
-	
-	    <!-- Liens -->
-    <section class="card links" aria-labelledby="links-title">
-      <h2 id="links-title">Mes sites</h2>
+  
+    <!-- Liens services -->
+    <section class="card links" aria-labelledby="links-services-title">
+      <h2 id="links-services-title">Services</h2>
       <div>
         <a href="https://mail.google.com" target="_blank" rel="noopener">Gmail</a>
         <a href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>
-		<a href="https://www.netflix.com/browse" target="_blank" rel="noopener">Netflix</a>
-		<a href="https://www.snapchat.com/web" target="_blank" rel="noopener">Snapchat</a>
-		<a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
-		<a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.netflix.com/browse" target="_blank" rel="noopener">Netflix</a>
+        <a href="https://www.snapchat.com/web" target="_blank" rel="noopener">Snapchat</a>
+        <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
+        <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+		<a href="https://v0.app/" target="_blank" rel="noopener">v0</a>
       </div>
     </section>
 
@@ -239,9 +240,7 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
 }
 
 /* ======================
-   HORLOGE (robuste, sans recréer DOM)
-   - on met à jour textContent des blocs
-   - on applique la classe .pop uniquement au span des secondes (toggle rapide)
+   HORLOGE
    ====================== */
 (function initClock(){
   const hBlock = document.getElementById('hBlock');
@@ -262,13 +261,11 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
     dateText.textContent = localeDate;
     tzLabel.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
 
-    // animation: add class, then remove shortly after
     sBlock.classList.add('pop');
     setTimeout(()=> sBlock.classList.remove('pop'), 260);
   }
 
   tick();
-  // align to next full second to avoid drift
   const msToNextSecond = 1000 - (Date.now() % 1000);
   setTimeout(() => {
     tick();
@@ -278,9 +275,6 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
 
 /* ======================
    CITATION DU JOUR
-   - essai de fetch à https://api.quotable.io/random
-   - fallback: tableau local
-   - bouton pour nouvelle citation
    ====================== */
 (function initQuotes(){
   const quoteText = document.getElementById('quoteText');
@@ -291,24 +285,24 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
     {q:"La vie est un défi, relève-le.", a:"Mère Teresa"},
     {q:"Ce n’est pas la montagne que nous conquérons, mais nous-mêmes.", a:"Sir Edmund Hillary"},
     {q:"Le succès n'est pas final, l'échec n'est pas fatal : c'est le courage de continuer qui compte.", a:"Winston Churchill"},
-    {q:"Fais de ta vie un rêve, et d'un rêve, une réalité.", a:"Antoine de Saint-Exupéry"}
-	{q:"Le courage n'est pas l'absence de peur, mais la capacité de vaincre ce qui fait peur.", a:"Nelson Mandela"}
-	{q:"La vraie richesse d'un homme en ce monde se mesure au bien qu'il a fait autour de lui.", a:"Mahomet"}
-	{q:"La beauté est dans les yeux de celui qui regarde.", a:"Oscar Wilde"}
-	{q:"Qui veut la paix prépare la guerre.", a:"Jules Cesar"}
-	{q:"Fais de ta vie un rêve, et d'un rêve, une réalité.", a:"Antoine de Saint-Exupery"}
-	{q:"Le premier savoir est le savoir de mon ignorance : c'est le début de l'intelligence.", a:"Socrate"}
-	{q:"Quand on veut on peut, quand on peut on doit.", a:"Napoléon Bonaparte"}
-	{q:"Il n'y a point de pires sourds que ceux qui ne veulent pas entendre.", a:"Molière"}
-	{q:"Celui qui ne connaît pas l'histoire est condamné à la revivre.", a:"Karl Marx"}
-	{q:"À vaincre sans péril, on triomphe sans gloire.", a:"Pierre Corneille"}
-	{q:"La vie est un mystère qu'il faut vivre, et non un problème à résoudre.", a:"Gandhi"}
-	{q:"Un gagnant est un rêveur qui n'abandonne jamais.", a:"Nelson Mandela"}
-	{q:"Vis simplement pour que d'autres puissent simplement vivre.", a:"Gandhi"}
-	{q:"J'parle pas aux cons, ça les instruit.", a:"Michel Audiard"}
-	{q:"L'imagination est plus importante que le savoir.", a:"Albert Einstein"}
-	{q:"Un problème sans solution est un problème mal posé.", a:"Albert Einstein"}
-	{q:"C'est de l'enfer des pauvres qu'est fait le paradis des riches.", a:"Victor Hugo"}
+    {q:"Fais de ta vie un rêve, et d'un rêve, une réalité.", a:"Antoine de Saint-Exupéry"},
+    {q:"Le courage n'est pas l'absence de peur, mais la capacité de vaincre ce qui fait peur.", a:"Nelson Mandela"},
+    {q:"La vraie richesse d'un homme en ce monde se mesure au bien qu'il a fait autour de lui.", a:"Mahomet"},
+    {q:"La beauté est dans les yeux de celui qui regarde.", a:"Oscar Wilde"},
+    {q:"Qui veut la paix prépare la guerre.", a:"Jules Cesar"},
+    {q:"Fais de ta vie un rêve, et d'un rêve, une réalité.", a:"Antoine de Saint-Exupery"},
+    {q:"Le premier savoir est le savoir de mon ignorance : c'est le début de l'intelligence.", a:"Socrate"},
+    {q:"Quand on veut on peut, quand on peut on doit.", a:"Napoléon Bonaparte"},
+    {q:"Il n'y a point de pires sourds que ceux qui ne veulent pas entendre.", a:"Molière"},
+    {q:"Celui qui ne connaît pas l'histoire est condamné à la revivre.", a:"Karl Marx"},
+    {q:"À vaincre sans péril, on triomphe sans gloire.", a:"Pierre Corneille"},
+    {q:"La vie est un mystère qu'il faut vivre, et non un problème à résoudre.", a:"Gandhi"},
+    {q:"Un gagnant est un rêveur qui n'abandonne jamais.", a:"Nelson Mandela"},
+    {q:"Vis simplement pour que d'autres puissent simplement vivre.", a:"Gandhi"},
+    {q:"J'parle pas aux cons, ça les instruit.", a:"Michel Audiard"},
+    {q:"L'imagination est plus importante que le savoir.", a:"Albert Einstein"},
+    {q:"Un problème sans solution est un problème mal posé.", a:"Albert Einstein"},
+    {q:"C'est de l'enfer des pauvres qu'est fait le paradis des riches.", a:"Victor Hugo"}
   ];
 
   async function fetchQuote(){
@@ -320,7 +314,6 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
       const data = await res.json();
       quoteText.textContent = `“${data.content}” — ${data.author || 'Anonyme'}`;
     } catch(err){
-      // fallback: tirer une citation locale au hasard
       const pick = fallbackQuotes[Math.floor(Math.random()*fallbackQuotes.length)];
       quoteText.textContent = `“${pick.q}” — ${pick.a}`;
       quoteFallback.style.display = 'block';
@@ -334,11 +327,7 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
 })();
 
 /* ======================
-   MÉTÉO (Open-Meteo) améliorée
-   - Récupère coords via geolocation
-   - Récupère current_weather et daily temps si disponibles
-   - Map weathercode -> emoji et description
-   - Affichage clair + barre animée pour température relative (min/max)
+   MÉTÉO
    ====================== */
 (function initWeather(){
   const iconEl = document.getElementById('weatherIcon');
@@ -348,9 +337,7 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
   const lastUpdated = document.getElementById('lastUpdated');
   const thermoFill = document.getElementById('thermoFill');
   const windText = document.getElementById('windText');
-  const refreshBtn = document.getElementById('refreshWeather');
 
-  // mapping open-meteo weathercode to emoji + text
   const wcMap = {
     0: ['☀️','Ciel dégagé'],
     1: ['🌤️','Principalement ensoleillé'],
@@ -382,7 +369,7 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
     99: ['⛈️','Orages, grêle forte']
   };
 
-  async function updateWeather(force=false){
+  async function updateWeather(){
     tempText.textContent = '— °C';
     desc.textContent = 'Obtention de la position…';
     coordsEl.textContent = '';
@@ -394,7 +381,6 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
       return;
     }
 
-    // obtain position (with friendly timeout)
     const getPos = () => new Promise((res, rej) => {
       const timer = setTimeout(()=> rej(new Error('timeout-geoloc')), 8000);
       navigator.geolocation.getCurrentPosition(pos => { clearTimeout(timer); res(pos); }, err => { clearTimeout(timer); rej(err); }, { enableHighAccuracy:false, maximumAge:120000 });
@@ -405,13 +391,12 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
       const lat = pos.coords.latitude.toFixed(4);
       const lon = pos.coords.longitude.toFixed(4);
       coordsEl.textContent = `Lat ${lat} • Lon ${lon}`;
-      // Build API URL: current_weather + daily min/max (today) + timezone local
+
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
       const res = await fetchWithTimeout(url, {}, 9000);
       if(!res.ok) throw new Error('status '+res.status);
       const data = await res.json();
 
-      // current weather
       const cw = data.current_weather;
       if(!cw){
         desc.textContent = 'Aucune donnée météo disponible.';
@@ -429,25 +414,15 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
       const wind = cw.windspeed;
       windText.textContent = `Vent ${wind} km/h • Direction ${Math.round(cw.winddirection)}°`;
 
-      // daily range to scale thermometer
       let min = null, max = null;
       if(data.daily && Array.isArray(data.daily.temperature_2m_min)){
         min = Math.round(data.daily.temperature_2m_min[0]);
         max = Math.round(data.daily.temperature_2m_max[0]);
       } else {
-        // fallback: +/- 8°C range around current
         min = t - 8; max = t + 8;
       }
-      // compute percentage of current between min & max (clamped)
       const pct = Math.max(0, Math.min(100, Math.round( ( (t - min) / (max - min || 1) )*100 )));
-      // animate thermo fill
       thermoFill.style.width = pct + '%';
-
-      // color fill grad based on temperature (cold -> blue, warm -> orange/red)
-      const cold = Math.max(0, Math.min(1, (18 - t)/30)); // heuristic
-      const hot = 1 - cold;
-      const colorA = `rgba(${Math.round(60*hot+30*cold)}, ${Math.round(130*hot+180*cold)}, ${Math.round(60*cold+200*hot)}, 1)`;
-      // we keep CSS gradient static for simplicity; but we could change background dynamically if desired.
 
       lastUpdated.textContent = `Mis à jour: ${new Date().toLocaleTimeString()}`;
 
@@ -462,18 +437,13 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
     }
   }
 
-  // auto refresh on click
-  document.getElementById('refreshWeather').addEventListener('click', ()=> updateWeather(true));
-  // initial fetch
+  document.getElementById('refreshWeather').addEventListener('click', ()=> updateWeather());
   updateWeather();
-
-  // optional: refresh every 15 minutes in background
   setInterval(()=> updateWeather(), 15 * 60 * 1000);
 })();
 
 /* ======================
    TODO list (localStorage)
-   - simple CRUD local
    ====================== */
 (function initTodo(){
   const input = document.getElementById('todoInput');
@@ -499,10 +469,7 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
     const li = document.createElement('li');
     li.className = 'todo-item';
     li.innerHTML = `<span class="label">${escapeHtml(item.text)}</span><div><button aria-label="supprimer">✖</button></div>`;
-    li.querySelector('button').addEventListener('click', ()=>{
-      li.remove();
-      save();
-    });
+    li.querySelector('button').addEventListener('click', ()=>{ li.remove(); save(); });
     list.prepend(li);
   }
   function add(){
@@ -512,7 +479,6 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
     input.value='';
     save();
   }
-  // helpers
   function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
 
   btn.addEventListener('click', add);
@@ -521,13 +487,6 @@ function fetchWithTimeout(url, opts = {}, timeout = 8000) {
 
   load();
 })();
-
-/* ======================
-   Petit amélioration UX :
-   - Si l'utilisateur ouvre la page en local file://, certains fetch peuvent échouer à cause de CORS.
-   - Les fonctions ont des fallbacks et affichent des messages lisibles.
-   ====================== */
-
 </script>
 </body>
 </html>
